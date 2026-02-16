@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>Multi‑Level Quiz · MIT App Inventor</title>
+  <!-- No external dependencies — pure HTML, CSS, JS -->
+  <style>
+    /* === GLOBAL RESET & FONTS === */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #2b3a55 0%, #1d2b3f 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    /* === MAIN CARD — PERFECT FOR MOBILE & MIT APP INVENTOR WEBVIEW === */
+    .quiz-container {
+      max-width: 500px;
+      width: 100%;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 36px;
+      box-shadow: 0 25px 40px -12px rgba(0,0,0,0.4);
+      padding: 24px 20px;
+      transition: all 0.2s;
+    }
+
+    /* === APP INVENTOR STYLE HEADER === */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      color: white;
+      padding: 0 6px;
+    }
+
+    .app-header h1 {
+      font-size: 1.7rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+      background: rgba(255,255,255,0.1);
+      padding: 6px 16px;
+      border-radius: 50px;
+      border: 0.5px solid rgba(255,255,255,0.3);
+    }
+
+    .level-badge {
+      background: #ffb347;
+      color: #1e2a36;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 1rem;
+      text-transform: uppercase;
+      box-shadow: 0 4px 0 #b16d1a;
+      letter-spacing: 1.5px;
+    }
+
+    /* === PROGRESS & STATS — RESPONSIVE ROW === */
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.25);
+      border-radius: 60px;
+      padding: 12px 18px;
+      margin-bottom: 24px;
+      color: #fff;
+      font-weight: 500;
+      backdrop-filter: blur(4px);
+      border: 0.5px solid rgba(255,255,255,0.15);
+    }
+
+    .score, .question-num {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.05rem;
+    }
+
+    .score span, .question-num span {
+      background: #0f1a2f;
+      padding: 5px 14px;
+      border-radius: 50px;
+      color: #f0e68c;
+      font-weight: 700;
+    }
+
+    /* === QUIZ CARD — QUESTION & OPTIONS === */
+    .quiz-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 32px;
+      padding: 28px 20px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7), 0 12px 25px rgba(0,0,0,0.2);
+      margin-bottom: 18px;
+    }
+
+    .question-text {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 28px;
+      color: #0a1a2b;
+      word-break: break-word;
+    }
+
+    /* === OPTIONS — BIG TOUCH FRIENDLY BUTTONS === */
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .option-btn {
+      background: white;
+      border: none;
+      padding: 16px 20px;
+      border-radius: 100px;
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: #1e2e44;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border: 1.5px solid rgba(0,0,0,0.08);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.03);
+      transition: all 0.08s linear;
+      background: #f7faff;
+      word-break: break-word;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .option-btn:active {
+      transform: scale(0.98);
+      background: #e6edff;
+    }
+
+    /* option letter */
+    .option-prefix {
+      background: #3e5a7c;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: white;
+      font-weight: bold;
+      font-size: 1.2rem;
+      box-shadow: 0 5px 0 #1f2e44;
+      flex-shrink: 0;
+    }
+
+    /* === CORRECT / WRONG FEEDBACK COLORS (applied dynamically) === */
+    .option-btn.correct-true {
+      background: #c8f0c1;
+      border: 2px solid #1f7a1f;
+    }
+
+    .option-btn.correct-false {
+      background: #ffd9d9;
+      border: 2px solid #b33f3f;
+    }
+
+    .option-btn.disabled-true, .option-btn:disabled {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    /* === ACTION BUTTONS (LEVEL / NEXT / RESTART) === */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .btn {
+      background: white;
+      border: none;
+      padding: 14px 24px;
+      border-radius: 60px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1 1 140px;
+      color: #1e2f47;
+      border: 1px solid rgba(255,255,255,0.5);
+      box-shadow: 0 8px 0 rgba(0,0,0,0.1);
+      transition: 0.05s linear;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+    }
+
+    .btn-primary {
+      background: #ffe69b;
+      color: #2a3b4c;
+      box-shadow: 0 8px 0 #c49b3f;
+    }
+
+    .btn-secondary {
+      background: #cbd5e8;
+      box-shadow: 0 8px 0 #7a8aa1;
+    }
+
+    .btn-highlight {
+      background: #a9d6e5;
+      box-shadow: 0 8px 0 #578591;
+    }
+
+    /* === LEVEL SELECTOR (PILLS) === */
+    .level-selector {
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+      margin-bottom: 26px;
+    }
+
+    .level-pill {
+      background: rgba(0,0,0,0.25);
+      padding: 12px 0;
+      border-radius: 60px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: white;
+      border: 1px solid rgba(255,255,255,0.2);
+      flex: 1;
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+      transition: all 0.1s;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+    }
+
+    .level-pill.active {
+      background: #fdca40;
+      color: #1e2e3a;
+      border: 1px solid white;
+      box-shadow: 0 5px 0 #a07d1e;
+      transform: scale(1.02);
+    }
+
+    /* === RESET / RESTORE === */
+    .footer-mit {
+      margin-top: 25px;
+      color: rgba(255,255,255,0.7);
+      font-size: 0.8rem;
+      text-align: center;
+      border-top: 1px dashed rgba(255,255,255,0.3);
+      padding-top: 16px;
+    }
+
+    /* === HIDE / UTILITY === */
+    .hidden {
+      display: none !important;
+    }
+
+    /* extra mobile safety */
+    @media (max-width: 380px) {
+      .quiz-container { padding: 18px 14px; }
+      .question-text { font-size: 1.25rem; }
+      .option-btn { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <!-- header with current level name -->
+    <div class="app-header">
+      <h1>⚡ QUIZ</h1>
+      <div class="level-badge" id="levelDisplay">EASY</div>
+    </div>
+
+    <!-- LEVEL SWITCHER — three levels -->
+    <div class="level-selector">
+      <div class="level-pill active" data-level="easy" id="pillEasy">🌱 EASY</div>
+      <div class="level-pill" data-level="medium" id="pillMedium">🚀 MEDIUM</div>
+      <div class="level-pill" data-level="hard" id="pillHard">🔥 HARD</div>
+    </div>
+
+    <!-- STATS: score & question counter -->
+    <div class="stats-row">
+      <div class="score">🎯 SCORE <span id="scoreValue">0</span></div>
+      <div class="question-num">📋 Q. <span id="questionCounter">1/3</span></div>
+    </div>
+
+    <!-- QUIZ CARD : dynamic area -->
+    <div class="quiz-card" id="quizCard">
+      <div class="question-text" id="questionText">Loading question...</div>
+      <div class="options-grid" id="optionsContainer"></div>
+    </div>
+
+    <!-- ACTION BUTTONS : next & restart -->
+    <div class="action-bar">
+      <button class="btn btn-secondary" id="restartBtn">⟲ RESTART</button>
+      <button class="btn btn-primary" id="nextBtn">NEXT ➤</button>
+    </div>
+    <div class="footer-mit">
+      📱 MIT App Inventor · multi‑level quiz
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      "use strict";
+
+      // ---------- MULTI-LEVEL QUESTION BANK ----------
+      const QUESTION_BANK = {
+        easy: [
+          { question: "What is the capital of France?", options: ["Berlin", "Madrid", "Paris", "Rome"], correct: 2 },
+          { question: "Which planet is known as the Red Planet?", options: ["Venus", "Mars", "Jupiter", "Saturn"], correct: 1 },
+          { question: "How many legs does a spider have?", options: ["6", "8", "10", "12"], correct: 1 }
+        ],
+        medium: [
+          { question: "Which element has the chemical symbol 'O'?", options: ["Gold", "Oxygen", "Osmium", "Ozone"], correct: 1 },
+          { question: "What is the largest mammal on Earth?", options: ["Elephant", "Blue Whale", "Giraffe", "Great White Shark"], correct: 1 },
+          { question: "In which year did the Titanic sink?", options: ["1912", "1905", "1921", "1898"], correct: 0 },
+          { question: "Who painted the Mona Lisa?", options: ["Van Gogh", "Picasso", "Da Vinci", "Rembrandt"], correct: 2 }
+        ],
+        hard: [
+          { question: "What is the derivative of x²?", options: ["x", "2x", "x²", "1"], correct: 1 },
+          { question: "Which country won the FIFA World Cup in 2018?", options: ["Brazil", "Germany", "France", "Spain"], correct: 2 },
+          { question: "What is the hardest natural substance on Earth?", options: ["Gold", "Iron", "Diamond", "Platinum"], correct: 2 },
+          { question: "Who wrote '1984'?", options: ["Aldous Huxley", "George Orwell", "Ray Bradbury", "J.R.R. Tolkien"], correct: 1 },
+          { question: "What is the smallest prime number?", options: ["0", "1", "2", "3"], correct: 2 }
+        ]
+      };
+
+      // ---------- STATE ----------
+      let currentLevel = 'easy';        // easy, medium, hard
+      let currentQuestions = [...QUESTION_BANK.easy]; // shallow copy, but we never mutate questions
+      let currentIndex = 0;
+      let score = 0;
+      let isAnswered = false;          // disable further clicks after answer
+      let totalQuestions = currentQuestions.length;
+
+      // DOM elements
+      const levelDisplay = document.getElementById('levelDisplay');
+      const scoreSpan = document.getElementById('scoreValue');
+      const questionCounter = document.getElementById('questionCounter');
+      const questionText = document.getElementById('questionText');
+      const optionsContainer = document.getElementById('optionsContainer');
+      const restartBtn = document.getElementById('restartBtn');
+      const nextBtn = document.getElementById('nextBtn');
+
+      // level pill elements
+      const pillEasy = document.getElementById('pillEasy');
+      const pillMedium = document.getElementById('pillMedium');
+      const pillHard = document.getElementById('pillHard');
+
+      // ---------- HELPER FUNCTIONS ----------
+      function loadLevel(level) {
+        // copy fresh questions (prevents accidental cross level contamination)
+        currentQuestions = QUESTION_BANK[level].map(q => ({ ...q })); 
+        currentLevel = level;
+        totalQuestions = currentQuestions.length;
+        
+        // reset progress for new level
+        currentIndex = 0;
+        score = 0;
+        isAnswered = false;
+        
+        updateLevelBadge();
+        updateScore();
+        renderQuestion();
+        activateLevelPill(level);
+      }
+
+      // update the level badge with fancy name
+      function updateLevelBadge() {
+        let displayName = currentLevel.toUpperCase();
+        if (currentLevel === 'easy') displayName = '🌿 EASY';
+        else if (currentLevel === 'medium') displayName = '⚙️ MEDIUM';
+        else displayName = '🔥 HARD';
+        levelDisplay.textContent = displayName;
+      }
+
+      // set active class on level pills
+      function activateLevelPill(level) {
+        pillEasy.classList.remove('active');
+        pillMedium.classList.remove('active');
+        pillHard.classList.remove('active');
+        if (level === 'easy') pillEasy.classList.add('active');
+        if (level === 'medium') pillMedium.classList.add('active');
+        if (level === 'hard') pillHard.classList.add('active');
+      }
+
+      // update score in UI
+      function updateScore() {
+        scoreSpan.textContent = score;
+      }
+
+      // update question counter (e.g., "2/5")
+      function updateCounter() {
+        questionCounter.textContent = `${currentIndex + 1}/${totalQuestions}`;
+      }
+
+      // clear and render current question + options
+      function renderQuestion() {
+        if (currentIndex < totalQuestions) {
+          const q = currentQuestions[currentIndex];
+          questionText.textContent = q.question;
+          
+          // build options
+          let html = '';
+          const letters = ['A', 'B', 'C', 'D'];
+          q.options.forEach((opt, idx) => {
+            html += `<button class="option-btn" data-option-index="${idx}">
+                        <span class="option-prefix">${letters[idx]}</span>
+                        ${opt}
+                      </button>`;
+          });
+          optionsContainer.innerHTML = html;
+          
+          // attach listeners to option buttons
+          document.querySelectorAll('.option-btn').forEach(btn => {
+            btn.addEventListener('click', optionClickHandler);
+          });
+          
+          updateCounter();
+          isAnswered = false;   // fresh question, not answered yet
+          
+          // remove any leftover feedback classes (if restart etc)
+        } else {
+          // QUIZ FINISHED for this level
+          questionText.textContent = "🎉 Congratulations! You completed the level!";
+          optionsContainer.innerHTML = `<div style="text-align: center; padding: 20px; background: #f0f7d8; border-radius: 60px; color: #2a4a2a; font-weight: 500;">⭐ Final score: ${score}/${totalQuestions} ⭐</div>`;
+          questionCounter.textContent = `${totalQuestions}/${totalQuestions}`;
+          isAnswered = true; // no more answers
+        }
+      }
+
+      // ---------- ANSWER HANDLER ----------
+      function optionClickHandler(e) {
+        if (isAnswered) return; // already answered this question
+        
+        const selectedBtn = e.currentTarget;
+        const selectedIdx = parseInt(selectedBtn.dataset.optionIndex, 10);
+        const currentQ = currentQuestions[currentIndex];
+        const isCorrect = (selectedIdx === currentQ.correct);
+        
+        // increment score if correct
+        if (isCorrect) {
+          score++;
+          updateScore();
+        }
+        
+        // mark as answered so no double clicks
+        isAnswered = true;
+        
+        // visual feedback on ALL options: show correct & wrong
+        const allOptions = document.querySelectorAll('.option-btn');
+        allOptions.forEach((btn, idx) => {
+          btn.classList.add('disabled-true'); // make non-clickable (via CSS pointer-events)
+          btn.removeEventListener('click', optionClickHandler);
+          
+          if (idx === currentQ.correct) {
+            btn.classList.add('correct-true'); // green
+          } else if (idx === selectedIdx && !isCorrect) {
+            btn.classList.add('correct-false'); // red only on wrong pick
+          }
+        });
+      }
+
+      // ---------- NEXT QUESTION ----------
+      function goToNext() {
+        if (currentIndex + 1 < totalQuestions) {
+          // move to next question
+          currentIndex++;
+          renderQuestion();
+        } else {
+          if (currentIndex === totalQuestions - 1) {
+            // after last question, go to finished state (call render with index+1 triggers finish)
+            currentIndex++;  // this sets index = totalQuestions, so finish screen appears
+            renderQuestion();
+          } else {
+            // already in finish state: keep finish screen, but maybe restart needed
+            // just re-render finish (no change)
+            renderQuestion();
+          }
+        }
+      }
+
+      // ---------- RESTART CURRENT LEVEL ----------
+      function restartCurrentLevel() {
+        // reset index and score
+        currentIndex = 0;
+        score = 0;
+        isAnswered = false;
+        updateScore();
+        
+        // re-fetch questions (fresh) - preserves original questions
+        currentQuestions = QUESTION_BANK[currentLevel].map(q => ({ ...q }));
+        totalQuestions = currentQuestions.length;
+        
+        renderQuestion();
+      }
+
+      // ---------- LEVEL CHANGE HANDLER (via pills) ----------
+      function switchLevel(level) {
+        if (level === currentLevel) {
+          // same level? just restart to be user friendly
+          restartCurrentLevel();
+        } else {
+          loadLevel(level);
+        }
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      // Level pills
+      pillEasy.addEventListener('click', function() { switchLevel('easy'); });
+      pillMedium.addEventListener('click', function() { switchLevel('medium'); });
+      pillHard.addEventListener('click', function() { switchLevel('hard'); });
+
+      // Next button
+      nextBtn.addEventListener('click', function() {
+        // if no question answered? still allow next to skip? better to allow (but we keep it friendly)
+        // but we let user proceed anyway — typical quiz behaviour
+        goToNext();
+      });
+
+      // Restart button: restart current level (keep same level)
+      restartBtn.addEventListener('click', function() {
+        restartCurrentLevel();
+      });
+
+      // ---------- INIT: LOAD EASY ----------
+      loadLevel('easy');
+    })();
+  </script>
+</body>
+</html>
